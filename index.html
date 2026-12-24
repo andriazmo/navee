@@ -86,6 +86,8 @@ $('fA').onchange=()=>{const n=D($('fA').value);if(n){const l=Z>A?Z-A:1;A=n;Z=n+l
 $('dP').oncancel=e=>e.preventDefault();
 $('fP').onsubmit=async e=>{e.preventDefault();const b=$('sP');b.disabled=true;b.textContent='Checking…';$('eP').textContent='';try{const r=await run('login',$('pin').value);if(r.code)$('eP').textContent=r.code==='wait'?'Too many wrong tries. Wait 10 minutes.':'Wrong PIN.';else{keep(r.token);$('dP').close();sync()}}catch{$('eP').textContent=NET}finally{b.disabled=false;b.textContent='Open'}};
 try{tok=localStorage.getItem('navee')||''}catch{}
+// a phone left open overnight moves on to the new day
+let day=today();setInterval(()=>{if(today()!==day){day=today();if(A<day){A=day;Z=A+1}draw()}},20000);
 draw();tok?sync():askPin();setInterval(sync,30000);document.addEventListener('visibilitychange',sync);
 }
 </script></body></html>
