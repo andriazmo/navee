@@ -104,12 +104,12 @@ M.addEventListener('pointerleave',()=>{if(!slim.matches)tint()});M.addEventListe
 const H=document.querySelector('header h1');let ht;H.addEventListener('pointermove',e=>{const r=H.getBoundingClientRect();H.style.setProperty('--x',((e.clientX-r.left)/r.width*2-1).toFixed(2));H.style.setProperty('--y',((e.clientY-r.top)/r.height*2-1).toFixed(2));H.classList.add('up')});
 H.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')H.classList.remove('up')});H.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;H.classList.add('up');clearTimeout(ht);ht=setTimeout(()=>H.classList.remove('up'),2600)});
 const run=async(f,...a)=>{const c=new AbortController(),x=setTimeout(()=>c.abort(),45000);try{const r=await(await fetch(API,{method:'POST',body:JSON.stringify({p:'navee',f,a}),credentials:'omit',signal:c.signal})).json();if(r.code==='err')throw 0;return r}finally{clearTimeout(x)}};
-const NET='Can’t reach the data. Check your connection.',keep=v=>{tok=v;try{v?localStorage.setItem('navee',v):localStorage.removeItem('navee')}catch{}};
+const NET='Can’t reach the data. Check your connection.',keep=v=>{tok=v;try{v?localStorage.setItem('navee',v):localStorage.removeItem('navee')}catch{}if(v){ut=0;used()}};
 function askPin(){keep('');$('dV').close();$('pin').value='';$('eP').textContent='';if(!$('dP').open)$('dP').showModal()}
 function take(r){$('live').textContent='Live Booking Dashboard';const j=JSON.stringify(r);if(j===last)return;last=j;ok=true;for(const p of PL){const x=r.places[p.id];if(!x)continue;p.token=x.token;p.units=x.data.units;p.books=x.data.books.map(b=>({...b,p,status:ST[b.status]?b.status:'book',a:D(b.in),z:D(b.out)})).filter(b=>b.z>b.a)}draw()}
 async function sync(){if(going||!tok||document.hidden)return;going=true;try{const r=await run('loadAll',tok);r.code==='auth'?askPin():r.places&&take(r)}catch{$('live').textContent=NET}finally{going=false}}
 // opens a place already signed in; the team's own link and PIN stay as they are
-function open(i){const p=PL.find(x=>x.id===i);try{localStorage.setItem(p.key,p.token)}catch{}location.href=p.url}
+function open(i){const p=PL.find(x=>x.id===i);try{localStorage.setItem(p.key,p.token);localStorage.setItem(p.key+'-t',Date.now())}catch{}location.href=p.url}
 async function copy(x,m){let k=false;try{await navigator.clipboard.writeText(x);k=true}catch{const a=document.createElement('textarea');a.value=x;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();try{k=document.execCommand('copy')}catch{}a.remove()}toast(k?m:'Your browser refused to copy')}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b){view=b.dataset.v;draw();scrollTo(0,0)}};
 document.querySelector('main').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.o)open(d.o);else if(d.l){const p=PL.find(x=>x.id===d.l);copy(p.url,`${p.name} link copied`)}else if(d.n){Z=A+ +d.n;find()}else if(d.c){const p=PL.find(x=>x.id===d.c);copy(`${p.name}, free ${fmt(A,1)} – ${fmt(Z,1)}:\n`+free(p,A,Z).map(u=>'- '+u.name).join('\n'),'List copied')}
@@ -119,8 +119,14 @@ $('fA').onchange=()=>{const n=D($('fA').value);if(n){const l=Z>A?Z-A:1;A=n;Z=n+l
 $('dP').oncancel=e=>e.preventDefault();
 $('fP').onsubmit=async e=>{e.preventDefault();const b=$('sP');b.disabled=true;b.textContent='Checking…';$('eP').textContent='';try{const r=await run('login',$('pin').value);if(r.code)$('eP').textContent=r.code==='wait'?'Too many wrong tries. Wait 10 minutes.':'Wrong PIN.';else{keep(r.token);$('dP').close();sync()}}catch{$('eP').textContent=NET}finally{b.disabled=false;b.textContent='Open'}};
 try{tok=localStorage.getItem('navee')||''}catch{}
+// 24 hours without use on this device: ask for the PIN again
+var ut=0,seen;
+function used(){if(Date.now()-ut>6e4){ut=Date.now();try{localStorage.setItem('navee-t',ut)}catch{}}}
+function idle(){let v=0;try{v=+localStorage.getItem('navee-t')}catch{}if(!tok||!v||Date.now()-v<864e5)return false;if(seen){keep('');location.reload();return true}askPin();$('eP').textContent='Not used for 24 hours. Enter the PIN again.';return true}
+function wake(){if(tok&&!document.hidden&&!idle()){used();return seen=true}}
+for(const e of['pointerdown','keydown'])document.addEventListener(e,wake,true);
 // a phone left open overnight moves on to the new day
-let day=today();setInterval(()=>{if(today()!==day){day=today();if(A<day){A=day;Z=A+1}draw()}},20000);
-draw();tok?sync():askPin();setInterval(sync,30000);document.addEventListener('visibilitychange',sync);
+let day=today();setInterval(()=>{idle();if(today()!==day){day=today();if(A<day){A=day;Z=A+1}draw()}},20000);
+draw();if(!tok)askPin();else if(wake()||document.hidden)sync();setInterval(sync,30000);document.addEventListener('visibilitychange',()=>{if(wake())sync()});
 }
 </script></body></html>
